@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
   <title>لیوای ١١ی پیادە فەوجی ٣ — سریەی بارەگا</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --card-2: #0b1220; --text: #f8fafc;
@@ -24,10 +27,11 @@
       border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 22px; padding: 32px 24px;
     }
     .emblem {
-      width: 78px; height: 78px; margin: 0 auto 16px; border-radius: 50%;
+      width: 88px; height: 88px; margin: 0 auto 16px; border-radius: 50%;
       border: 2px solid var(--accent); background: rgba(234, 179, 8, 0.12);
-      display: grid; place-items: center; font-size: 36px; color: var(--accent); font-weight: 800;
+      overflow: hidden; display: grid; place-items: center;
     }
+    .emblem img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .splash-title { margin: 0; font-size: 25px; font-weight: 800; }
     .splash-sub { margin: 8px 0 18px; font-size: 19px; color: var(--accent); font-weight: 700; }
     .mode-badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 20px; border: 1px solid var(--border); }
@@ -39,6 +43,8 @@
       backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
       padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
     }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-flag { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid var(--accent); }
     .brand h1 { margin: 0; font-size: 17px; font-weight: 800; }
     .brand p { margin: 2px 0 0; font-size: 12px; color: var(--accent); font-weight: 700; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -70,7 +76,9 @@
 <body>
   <section id="splash">
     <div class="splash-box">
-      <div class="emblem">١١</div>
+      <div class="emblem">
+        <img src="./icon-192.png" alt="ئاڵای کوردستان" />
+      </div>
       <h1 class="splash-title">لیوای ١١ی پیادە فەوجی ٣</h1>
       <p class="splash-sub">سریەی بارەگا</p>
       <div id="splash-mode-badge" class="mode-badge mode-view">دۆخی بینین (قفڵکراو)</div>
@@ -84,8 +92,11 @@
   <div id="app" class="hidden">
     <header class="topbar">
       <div class="brand">
-        <h1>لیوای ١١ی پیادە فەوجی ٣</h1>
-        <p>سریەی بارەگا</p>
+        <img class="brand-flag" src="./icon-192.png" alt="ئاڵای کوردستان" />
+        <div>
+          <h1>لیوای ١١ی پیادە فەوجی ٣</h1>
+          <p>سریەی بارەگا</p>
+        </div>
       </div>
       <div class="toolbar">
         <span id="header-mode-badge" class="mode-badge mode-view" style="margin:0;">بینین</span>
@@ -293,32 +304,4 @@
     window.renderTable = () => {
       const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
       const rf = document.getElementById("rank-filter")?.value || "";
-      const filtered = members.filter(m => (!q || (m.name+m.phone).toLowerCase().includes(q)) && (!rf || m.rank === rf));
-      document.getElementById("count-info").textContent = `ژمارەی کەسەکان: ${filtered.length} / ${members.length}`;
-      const body = document.getElementById("roster-body");
-      if (!filtered.length) {
-        body.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:22px;">هیچ ناوێک تۆمار نەکراوە.</td></tr>`;
-        return;
-      }
-      body.innerHTML = filtered.map((m, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td><strong>${esc(m.name)}</strong></td>
-          <td>${esc(m.rank)}</td>
-          <td dir="ltr" style="text-align:right;">${esc(m.phone)}</td>
-          <td>
-            <button class="btn-ghost btn-sm" onclick="copyText('${esc(m.name)} - ${esc(m.rank)} - ${esc(m.phone)}')">کۆپی</button>
-            ${isAdmin ? `<button class="btn-ghost btn-sm" onclick="editMember('${m.id}')">دەستکاری</button><button class="btn-danger btn-sm" onclick="deleteMember('${m.id}')">سڕینەوە</button>` : ""}
-          </td>
-        </tr>
-      `).join("");
-    };
-
-    onAuthStateChanged(auth, (user) => { isAdmin = !!user; updateUI(); });
-    onSnapshot(query(rosterCol, orderBy("updatedAt", "desc")), (snap) => {
-      members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderTable();
-    });
-  </script>
-</body>
-</html>
+      const filtered = members.filter(
