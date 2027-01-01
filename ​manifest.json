@@ -1,7 +1,8 @@
 {
   "name": "لیوای ١١ی پیادە فەوجی ٣ — سریەی بارەگا",
   "short_name": "لیوای ١١ — فەوجی ٣",
-  "start_url": "./index.html",
+  "description": "لیستی ناو و پلەی لیوای ١١ی پیادە فەوجی ٣ — سریەی بارەگا",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
@@ -10,16 +11,20 @@
   "lang": "ckb",
   "icons": [
     {
+      "src": "./1000015451.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
       "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }
