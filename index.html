@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>فەوجی ٣ لیوای ١١ پیادە — (سریەی بارەگا)</title>
+  <meta name="theme-color" content="#0f172a" />
+  <title>لیوای ١١ی پیادە فەوجی ٣ — سریەی بارەگا</title>
+  <link id="pwa-manifest" rel="manifest" />
   <style>
     :root {
       --bg: #0f172a;
@@ -61,7 +63,7 @@
     }
     .splash-title {
       margin: 0;
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 800;
       color: #fff;
     }
@@ -82,10 +84,7 @@
     }
     .mode-view { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
     .mode-admin { background: rgba(34, 197, 94, 0.18); color: #86efac; }
-    .splash-actions {
-      display: grid;
-      gap: 12px;
-    }
+    .splash-actions { display: grid; gap: 12px; }
 
     /* Main App */
     header.topbar {
@@ -234,8 +233,8 @@
   <section id="splash">
     <div class="splash-box">
       <div class="emblem">١١</div>
-      <h1 class="splash-title">فەوجی ٣ لیوای ١١ پیادە</h1>
-      <p class="splash-sub">(سریەی بارەگا)</p>
+      <h1 class="splash-title">لیوای ١١ی پیادە فەوجی ٣</h1>
+      <p class="splash-sub">سریەی بارەگا</p>
       <div id="splash-mode-badge" class="mode-badge mode-view">دۆخی بینین (قفڵکراو)</div>
       <div class="splash-actions">
         <button class="btn-gold" onclick="enterSystem(false)">چوونە ناو سیستەم (بینین)</button>
@@ -248,8 +247,8 @@
   <div id="app" class="hidden">
     <header class="topbar">
       <div class="brand">
-        <h1>فەوجی ٣ لیوای ١١ پیادە</h1>
-        <p>(سریەی بارەگا)</p>
+        <h1>لیوای ١١ی پیادە فەوجی ٣</h1>
+        <p>سریەی بارەگا</p>
       </div>
       <div class="toolbar">
         <span id="header-mode-badge" class="mode-badge mode-view" style="margin:0;">دۆخی بینین</span>
@@ -258,9 +257,9 @@
         <button id="btn-admin-lock" class="btn-warn btn-sm hidden" onclick="lockAdmin()">قفڵکردنەوە</button>
         <button id="btn-change-pin" class="btn-ghost btn-sm hidden" onclick="openPinModal('change')">گۆڕینی PIN</button>
         <button class="btn-ghost btn-sm" onclick="window.print()">چاپکردن</button>
-        <button class="btn-ghost btn-sm" onclick="exportBackup()">Backup JSON</button>
-        <button id="btn-import" class="btn-ghost btn-sm hidden" onclick="document.getElementById('backup-file').click()">Restore JSON</button>
-        <input id="backup-file" type="file" accept="application/json" class="hidden" onchange="importBackup(event)" />
+        <button class="btn-ghost btn-sm" onclick="openCryptoModal('export')">Backup کۆدکراو</button>
+        <button id="btn-import" class="btn-ghost btn-sm hidden" onclick="openCryptoModal('import')">Restore</button>
+        <input id="backup-file" type="file" accept=".json,.enc,application/json" class="hidden" onchange="handleBackupFile(event)" />
       </div>
     </header>
 
@@ -377,6 +376,19 @@
     </div>
   </div>
 
+  <!-- Crypto Backup Modal -->
+  <div id="crypto-modal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="crypto-title" style="margin:0 0 10px;">Backup کۆدکراو</h3>
+      <p id="crypto-desc" style="margin:0 0 12px; font-size:13px; color:var(--muted);">وشەی نهێنی بۆ کۆدکردنی فایلەکە بنووسە (لانیکەم ٦ پیت/ژمارە)</p>
+      <input id="crypto-pass" type="password" placeholder="وشەی نهێنی Backup" onkeydown="if(event.key==='Enter')submitCryptoModal()" />
+      <div style="margin-top:14px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn-ghost" onclick="closeCryptoModal()">داخستن</button>
+        <button class="btn-gold" id="crypto-submit-btn" onclick="submitCryptoModal()">بەردەوامبوون</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Lightbox Modal -->
   <div id="lightbox-modal" class="modal hidden">
     <div class="modal-box lightbox-box">
@@ -396,15 +408,128 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const STORAGE_KEY = 'fawj3_liwa11_roster_v1';
-    const PIN_KEY = 'fawj3_liwa11_pin_v1';
+    const STORAGE_KEY = 'liwa11_fawj3_roster_v2';
+    const PIN_HASH_KEY = 'liwa11_fawj3_pin_hash_v1';
+    const PIN_SALT_KEY = 'liwa11_fawj3_pin_salt_v1';
+    const FAIL_COUNT_KEY = 'liwa11_fawj3_fail_count';
+    const LOCK_UNTIL_KEY = 'liwa11_fawj3_lock_until';
+
     let isAdmin = false;
     let pinMode = 'login';
+    let cryptoMode = 'export';
+    let pendingRestoreText = '';
     let lbContext = null;
 
-    function getPin() {
-      return localStorage.getItem(PIN_KEY) || '1234';
+    // Setup inline PWA manifest
+    (function initManifest() {
+      const manifest = {
+        name: 'لیوای ١١ی پیادە فەوجی ٣ — سریەی بارەگا',
+        short_name: 'لیوای ١١ فەوجی ٣',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons: []
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+    })();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
+
+    function bufToHex(buf) {
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function hexToBuf(hex) {
+      const arr = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      return arr;
+    }
+
+    async function hashPin(pin, saltHex) {
+      const enc = new TextEncoder();
+      const data = enc.encode(`${saltHex}:${pin}`);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return bufToHex(digest);
+    }
+
+    async function ensureDefaultPin() {
+      if (!localStorage.getItem(PIN_HASH_KEY)) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const saltHex = bufToHex(salt);
+        const hash = await hashPin('1234', saltHex);
+        localStorage.setItem(PIN_SALT_KEY, saltHex);
+        localStorage.setItem(PIN_HASH_KEY, hash);
+      }
+    }
+
+    async function verifyPin(pin) {
+      await ensureDefaultPin();
+      const saltHex = localStorage.getItem(PIN_SALT_KEY);
+      const storedHash = localStorage.getItem(PIN_HASH_KEY);
+      const candidate = await hashPin(pin, saltHex);
+      return candidate === storedHash;
+    }
+
+    async function setNewPin(pin) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const saltHex = bufToHex(salt);
+      const hash = await hashPin(pin, saltHex);
+      localStorage.setItem(PIN_SALT_KEY, saltHex);
+      localStorage.setItem(PIN_HASH_KEY, hash);
+    }
+
+    async function deriveAesKey(password, saltBuf, usage) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: saltBuf, iterations: 120000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        [usage]
+      );
+    }
+
+    async function encryptPayload(obj, password) {
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(password, salt, 'encrypt');
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)));
+      return JSON.stringify({
+        encrypted: true,
+        v: 1,
+        salt: bufToHex(salt),
+        iv: bufToHex(iv),
+        data: bufToHex(cipher)
+      }, null, 2);
+    }
+
+    async function decryptPayload(text, password) {
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) return parsed; // Legacy plain JSON backup support
+      if (!parsed || !parsed.encrypted || !parsed.salt || !parsed.iv || !parsed.data) {
+        throw new Error('Invalid backup format');
+      }
+      const key = await deriveAesKey(password, hexToBuf(parsed.salt), 'decrypt');
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: hexToBuf(parsed.iv) },
+        key,
+        hexToBuf(parsed.data)
+      );
+      const dec = new TextDecoder();
+      const list = JSON.parse(dec.decode(plainBuf));
+      if (!Array.isArray(list)) throw new Error('Invalid roster list');
+      return list;
+    }
+
     function loadMembers() {
       try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -412,16 +537,16 @@
         return [];
       }
     }
+
     function saveMembers(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      renderTable();
-    }
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        renderTable();
+        return true;
+      } catch {
+        showToast('بیرگای مۆبایل پڕ بووە؛ Backup بکە و وێنەی کەمتر بهێڵە');
+        return false;
+      }
     }
 
     function updateModeUI() {
@@ -450,11 +575,13 @@
       document.getElementById('app').classList.remove('hidden');
       updateModeUI();
     }
+
     function goSplash() {
       document.getElementById('app').classList.add('hidden');
       document.getElementById('splash').classList.remove('hidden');
       updateModeUI();
     }
+
     function lockAdmin() {
       isAdmin = false;
       resetForm();
@@ -468,40 +595,61 @@
       input.value = '';
       if (mode === 'login') {
         document.getElementById('pin-title').textContent = 'چوونەژوورەوەی ئەدمین';
-        document.getElementById('pin-desc').textContent = 'وشەی نهێنی بنووسە (بنەڕەتی: 1234)';
+        document.getElementById('pin-desc').textContent = 'PIN بنووسە (بنەڕەتی: 1234 — دوای 5 هەڵە 30 چرکە قفڵ دەبێت)';
       } else {
-        document.getElementById('pin-title').textContent = 'گۆڕینی وشەی نهێنی (PIN)';
-        document.getElementById('pin-desc').textContent = 'PINـی نوێ بنووسە (لانیکەم ٤ پیت/ژمارە)';
+        document.getElementById('pin-title').textContent = 'گۆڕینی PIN';
+        document.getElementById('pin-desc').textContent = 'PINـی نوێ بنووسە (لانیکەم 4 پیت/ژمارە)';
       }
       document.getElementById('pin-modal').classList.remove('hidden');
       input.focus();
     }
+
     function closePinModal() {
       document.getElementById('pin-modal').classList.add('hidden');
     }
-    function submitPin() {
+
+    async function submitPin() {
+      const now = Date.now();
+      const lockUntil = Number(localStorage.getItem(LOCK_UNTIL_KEY) || '0');
+      if (pinMode === 'login' && now < lockUntil) {
+        const sec = Math.ceil((lockUntil - now) / 1000);
+        showToast(`چاوەڕێ بە ${sec} چرکە پێش هەوڵدانەوە`);
+        return;
+      }
+
       const val = document.getElementById('pin-input').value.trim();
       if (pinMode === 'login') {
-        if (val === getPin()) {
+        const ok = await verifyPin(val);
+        if (ok) {
+          localStorage.removeItem(FAIL_COUNT_KEY);
+          localStorage.removeItem(LOCK_UNTIL_KEY);
           isAdmin = true;
           closePinModal();
           enterSystem(true);
           showToast('بەخێربێیت ئەدمین');
         } else {
-          showToast('وشەی نهێنی هەڵەیە');
+          const fails = Number(localStorage.getItem(FAIL_COUNT_KEY) || '0') + 1;
+          localStorage.setItem(FAIL_COUNT_KEY, String(fails));
+          if (fails >= 5) {
+            localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + 30000));
+            localStorage.setItem(FAIL_COUNT_KEY, '0');
+            showToast('5 هەوڵی هەڵە؛ 30 چرکە قفڵ کرا');
+          } else {
+            showToast(`PIN هەڵەیە (${fails}/5)`);
+          }
         }
       } else {
         if (val.length < 4) {
-          showToast('لانیکەم ٤ پیت یان ژمارە بنووسە');
+          showToast('لانیکەم 4 پیت یان ژمارە بنووسە');
           return;
         }
-        localStorage.setItem(PIN_KEY, val);
+        await setNewPin(val);
         closePinModal();
-        showToast('وشەی نهێنی گۆڕدرا');
+        showToast('PIN بە شێوەی هاشکراو نوێکرایەوە');
       }
     }
 
-    function compressImage(file, maxWidth = 1100, quality = 0.72) {
+    function compressImage(file, maxWidth = 960, quality = 0.68) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -553,7 +701,10 @@
             docs: [...(list[idx].docs || []), ...newDocs]
           };
         }
-        showToast('زانیاری نوێکرایەوە');
+        if (saveMembers(list)) {
+          resetForm();
+          showToast('زانیاری نوێکرایەوە');
+        }
       } else {
         list.push({
           id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
@@ -562,11 +713,11 @@
           phone,
           docs: newDocs
         });
-        showToast('کەسەکە زیاد کرا');
+        if (saveMembers(list)) {
+          resetForm();
+          showToast('کەسەکە زیاد کرا');
+        }
       }
-
-      saveMembers(list);
-      resetForm();
     }
 
     function editMember(id) {
@@ -613,10 +764,12 @@
       document.getElementById('lb-delete-btn').classList.toggle('hidden', !isAdmin);
       document.getElementById('lightbox-modal').classList.remove('hidden');
     }
+
     function closeLightbox() {
       document.getElementById('lightbox-modal').classList.add('hidden');
       lbContext = null;
     }
+
     async function copyLightboxImage() {
       if (!lbContext) return;
       try {
@@ -628,6 +781,7 @@
         showToast('وێبگەڕ کۆپی وێنە پشتگیری ناکات؛ داگرتن بەکار بهێنە');
       }
     }
+
     function downloadLightboxImage() {
       if (!lbContext) return;
       const a = document.createElement('a');
@@ -635,6 +789,7 @@
       a.download = lbContext.doc.name || 'document.jpg';
       a.click();
     }
+
     function deleteLightboxImage() {
       if (!isAdmin || !lbContext) return;
       const list = loadMembers();
@@ -646,34 +801,82 @@
       showToast('بەڵگەنامەکە سڕایەوە');
     }
 
-    function exportBackup() {
-      const data = JSON.stringify(loadMembers(), null, 2);
-      const blob = new Blob([data], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'fawj3-liwa11-backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Backup دابەزی');
+    function openCryptoModal(mode) {
+      if (mode === 'import' && !isAdmin) return showToast('تەنها ئەدمین دەتوانێت Restore بکات');
+      cryptoMode = mode;
+      const input = document.getElementById('crypto-pass');
+      input.value = '';
+      if (mode === 'export') {
+        document.getElementById('crypto-title').textContent = 'Backup کۆدکراو (AES-256)';
+        document.getElementById('crypto-desc').textContent = 'وشەی نهێنییەک بنووسە بۆ کۆدکردنی فایلەکە (لانیکەم 6 پیت/ژمارە)';
+        document.getElementById('crypto-submit-btn').textContent = 'داگرتنی فایل';
+        document.getElementById('crypto-modal').classList.remove('hidden');
+        input.focus();
+      } else {
+        document.getElementById('backup-file').click();
+      }
     }
-    function importBackup(e) {
+
+    function closeCryptoModal() {
+      document.getElementById('crypto-modal').classList.add('hidden');
+      pendingRestoreText = '';
+    }
+
+    function handleBackupFile(e) {
       if (!isAdmin) return;
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
+        const text = String(reader.result || '');
         try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed)) throw new Error();
-          saveMembers(parsed);
-          showToast('داتاکان گەڕێندرانەوە');
-        } catch {
-          showToast('فایلی Backup هەڵەیە');
-        }
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) {
+            saveMembers(parsed);
+            showToast('داتاکان گەڕێندرانەوە');
+            return;
+          }
+        } catch {}
+        pendingRestoreText = text;
+        cryptoMode = 'import';
+        document.getElementById('crypto-pass').value = '';
+        document.getElementById('crypto-title').textContent = 'کردنەوەی Backup کۆدکراو';
+        document.getElementById('crypto-desc').textContent = 'وشەی نهێنیی فایلە کۆدکراوەکە بنووسە';
+        document.getElementById('crypto-submit-btn').textContent = 'Restore';
+        document.getElementById('crypto-modal').classList.remove('hidden');
+        document.getElementById('crypto-pass').focus();
       };
       reader.readAsText(file);
       e.target.value = '';
+    }
+
+    async function submitCryptoModal() {
+      const pass = document.getElementById('crypto-pass').value;
+      if (cryptoMode === 'export') {
+        if (pass.length < 6) {
+          showToast('لانیکەم 6 پیت یان ژمارە بنووسە');
+          return;
+        }
+        const encText = await encryptPayload(loadMembers(), pass);
+        const blob = new Blob([encText], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'liwa11-fawj3-backup.enc.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        closeCryptoModal();
+        showToast('Backup کۆدکراو دابەزی');
+      } else {
+        try {
+          const list = await decryptPayload(pendingRestoreText, pass);
+          saveMembers(list);
+          closeCryptoModal();
+          showToast('داتاکان بە سەرکەوتوویی گەڕێندرانەوە');
+        } catch {
+          showToast('وشەی نهێنی یان فایلەکە هەڵەیە');
+        }
+      }
     }
 
     function escapeHtml(s) {
@@ -729,7 +932,7 @@
       }).join('');
     }
 
-    updateModeUI();
+    ensureDefaultPin().then(updateModeUI);
   </script>
 </body>
 </html>
