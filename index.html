@@ -83,14 +83,14 @@
   <section id="splash">
     <div class="splash-box">
       <div class="emblem">
-        <img src="./1000015451.jpg" alt="ئاڵای کوردستان" />
+        <img src="./1000015451.jpg" alt="ئاڵای کوردستان" onerror="this.style.display='none'" />
       </div>
       <h1 class="splash-title">لیوای ١١ی پیادە فەوجی ٣</h1>
       <p class="splash-sub">سریەی بارەگا</p>
       <div id="splash-mode-badge" class="mode-badge mode-view">دۆخی بینین (قفڵکراو)</div>
       <div class="splash-actions">
-        <button type="button" class="btn-gold" onclick="enterSystem()">چوونە ناو سیستەم (بینین)</button>
-        <button type="button" class="btn-ok" onclick="openAuthModal()">چوونەژوورەوەی ئەدمین (Firebase)</button>
+        <button type="button" id="btn-enter-view" class="btn-gold">چوونە ناو سیستەم (بینین)</button>
+        <button type="button" id="btn-open-auth" class="btn-ok">چوونەژوورەوەی ئەدمین (Firebase)</button>
       </div>
     </div>
   </section>
@@ -98,7 +98,7 @@
   <div id="app" class="hidden">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-flag" src="./1000015451.jpg" alt="ئاڵای کوردستان" />
+        <img class="brand-flag" src="./1000015451.jpg" alt="ئاڵای کوردستان" onerror="this.style.display='none'" />
         <div>
           <h1>لیوای ١١ی پیادە فەوجی ٣</h1>
           <p>سریەی بارەگا</p>
@@ -106,16 +106,16 @@
       </div>
       <div class="toolbar">
         <span id="header-mode-badge" class="mode-badge mode-view" style="margin:0;">بینین</span>
-        <button type="button" class="btn-ghost btn-sm" onclick="goSplash()">سەرەتا</button>
-        <button type="button" id="btn-login" class="btn-ok btn-sm" onclick="openAuthModal()">چوونەژوورەوە</button>
-        <button type="button" id="btn-logout" class="btn-warn btn-sm hidden" onclick="logoutAdmin()">دەرچوون</button>
+        <button type="button" id="btn-go-splash" class="btn-ghost btn-sm">سەرەتا</button>
+        <button type="button" id="btn-login" class="btn-ok btn-sm">چوونەژوورەوە</button>
+        <button type="button" id="btn-logout" class="btn-warn btn-sm hidden">دەرچوون</button>
       </div>
     </header>
 
     <main class="container">
       <section id="admin-panel" class="card hidden">
         <h2 id="form-title" style="margin:0 0 12px; font-size:16px; color:var(--accent);">زیادکردنی کەسی نوێ</h2>
-        <form id="member-form" onsubmit="saveMember(event)">
+        <form id="member-form">
           <input type="hidden" id="edit-id" />
           <div class="grid-form">
             <div><label>ناوی سیانی</label><input id="name-input" type="text" required /></div>
@@ -137,7 +137,7 @@
           </div>
           <div style="margin-top:12px; display:flex; gap:8px;">
             <button type="submit" class="btn-gold" id="submit-btn">پاشەکەوتکردن</button>
-            <button type="button" class="btn-ghost hidden" id="cancel-edit-btn" onclick="resetForm()">پاشگەزبوونەوە</button>
+            <button type="button" class="btn-ghost hidden" id="cancel-edit-btn">پاشگەزبوونەوە</button>
           </div>
         </form>
       </section>
@@ -145,8 +145,8 @@
       <section class="card">
         <div class="filters">
           <div class="filters-left">
-            <input id="search-input" type="search" placeholder="گەڕان بە ناو یان مۆبایل..." oninput="renderTable()" />
-            <select id="rank-filter" onchange="renderTable()">
+            <input id="search-input" type="search" placeholder="گەڕان بە ناو یان مۆبایل..." />
+            <select id="rank-filter">
               <option value="">هەموو پلەکان</option>
               <option>سەرباز</option><option>جێگری عەریف</option><option>عەریف</option>
               <option>رێپێدراو ٨</option><option>رێپێدراو ٧</option><option>رێپێدراو ٦</option>
@@ -177,10 +177,10 @@
     <div class="modal-box">
       <h3 style="margin:0 0 10px;">چوونەژوورەوەی ئەدمین</h3>
       <input id="auth-username" type="text" autocomplete="username" placeholder="ناوی بەکارهێنەر (RZGAR)" style="margin-bottom:10px;" />
-      <input id="auth-pass" type="password" autocomplete="current-password" placeholder="پاسۆرد" onkeydown="if(event.key==='Enter')loginAdmin()" />
+      <input id="auth-pass" type="password" autocomplete="current-password" placeholder="پاسۆرد" />
       <div style="margin-top:14px; display:flex; gap:8px; justify-content:flex-end;">
-        <button type="button" class="btn-ghost" onclick="closeAuthModal()">داخستن</button>
-        <button type="button" class="btn-gold" onclick="loginAdmin()">چوونەژوورەوە</button>
+        <button type="button" id="btn-close-auth" class="btn-ghost">داخستن</button>
+        <button type="button" id="btn-submit-auth" class="btn-gold">چوونەژوورەوە</button>
       </div>
     </div>
   </div>
@@ -191,49 +191,21 @@
     window._isAdmin = false;
     window._members = [];
 
-    window.showToast = function(msg) {
+    function showToast(msg) {
       const t = document.getElementById("toast");
       if (!t) return;
       t.textContent = msg;
       t.classList.remove("hidden");
       clearTimeout(window._tt);
-      window._tt = setTimeout(() => t.classList.add("hidden"), 2500);
-    };
-
-    window.updateUI = function() {
-      const isAdmin = !!window._isAdmin;
-      const label = isAdmin ? "دۆخی ئەدمین (Firebase)" : "دۆخی بینین (قفڵکراو)";
-      const sb = document.getElementById("splash-mode-badge");
-      const hb = document.getElementById("header-mode-badge");
-      if (sb) { sb.textContent = label; sb.className = "mode-badge " + (isAdmin ? "mode-admin" : "mode-view"); }
-      if (hb) { hb.textContent = isAdmin ? "ئەدمین" : "بینین"; hb.className = "mode-badge " + (isAdmin ? "mode-admin" : "mode-view"); }
-      document.getElementById("admin-panel")?.classList.toggle("hidden", !isAdmin);
-      document.getElementById("btn-login")?.classList.toggle("hidden", isAdmin);
-      document.getElementById("btn-logout")?.classList.toggle("hidden", !isAdmin);
-      window.renderTable();
-    };
-
-    window.enterSystem = function() {
-      document.getElementById("splash")?.classList.add("hidden");
-      document.getElementById("app")?.classList.remove("hidden");
-      window.updateUI();
-    };
-    window.goSplash = function() {
-      document.getElementById("app")?.classList.add("hidden");
-      document.getElementById("splash")?.classList.remove("hidden");
-    };
-    window.openAuthModal = function() {
-      document.getElementById("auth-modal")?.classList.remove("hidden");
-    };
-    window.closeAuthModal = function() {
-      document.getElementById("auth-modal")?.classList.add("hidden");
-    };
+      window._tt = setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+    window.showToast = showToast;
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
-    window.renderTable = function() {
+    function renderTable() {
       const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
       const rf = document.getElementById("rank-filter")?.value || "";
       const members = window._members || [];
@@ -244,7 +216,7 @@
         return (!q || baseMatch || secretMatch) && (!rf || m.rank === rf);
       });
       const ci = document.getElementById("count-info");
-      if (ci) ci.textContent = `ژمارەی کەسەکان: ${filtered.length} /${members.length}`;
+      if (ci) ci.textContent = `ژمارەی کەسەکان: ${filtered.length} / ${members.length}`;
       const body = document.getElementById("roster-body");
       if (!body) return;
       if (!filtered.length) {
@@ -261,4 +233,213 @@
             <td>${esc(m.rank)}</td>
             <td dir="ltr" style="text-align:right;">${esc(m.phone)}</td>
             <td dir="ltr" style="text-align:right;">${upnDisplay}</td>
-            <td dir="ltr" style="text-align:right;">${id
+            <td dir="ltr" style="text-align:right;">${idDisplay}</td>
+            <td>
+              ${isAdmin ? `<button type="button" class="btn-ghost btn-sm" data-edit="${esc(m.id)}">دەستکاری</button><button type="button" class="btn-danger btn-sm" data-del="${esc(m.id)}">سڕینەوە</button>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+    window.renderTable = renderTable;
+
+    function updateUI() {
+      const isAdmin = !!window._isAdmin;
+      const label = isAdmin ? "دۆخی ئەدمین (Firebase)" : "دۆخی بینین (قفڵکراو)";
+      const sb = document.getElementById("splash-mode-badge");
+      const hb = document.getElementById("header-mode-badge");
+      if (sb) { sb.textContent = label; sb.className = "mode-badge " + (isAdmin ? "mode-admin" : "mode-view"); }
+      if (hb) { hb.textContent = isAdmin ? "ئەدمین" : "بینین"; hb.className = "mode-badge " + (isAdmin ? "mode-admin" : "mode-view"); }
+      document.getElementById("admin-panel")?.classList.toggle("hidden", !isAdmin);
+      document.getElementById("btn-login")?.classList.toggle("hidden", isAdmin);
+      document.getElementById("btn-logout")?.classList.toggle("hidden", !isAdmin);
+      renderTable();
+    }
+    window.updateUI = updateUI;
+
+    function enterSystem() {
+      document.getElementById("splash")?.classList.add("hidden");
+      document.getElementById("app")?.classList.remove("hidden");
+      updateUI();
+    }
+    function goSplash() {
+      document.getElementById("app")?.classList.add("hidden");
+      document.getElementById("splash")?.classList.remove("hidden");
+    }
+    function openAuthModal() {
+      document.getElementById("auth-modal")?.classList.remove("hidden");
+      document.getElementById("auth-username")?.focus();
+    }
+    function closeAuthModal() {
+      document.getElementById("auth-modal")?.classList.add("hidden");
+    }
+    function resetForm() {
+      document.getElementById("member-form")?.reset();
+      document.getElementById("edit-id").value = "";
+      document.getElementById("form-title").textContent = "زیادکردنی کەسی نوێ";
+      document.getElementById("submit-btn").textContent = "پاشەکەوتکردن";
+      document.getElementById("cancel-edit-btn")?.classList.add("hidden");
+    }
+    window.enterSystem = enterSystem;
+    window.goSplash = goSplash;
+    window.openAuthModal = openAuthModal;
+    window.closeAuthModal = closeAuthModal;
+    window.resetForm = resetForm;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("btn-enter-view")?.addEventListener("click", enterSystem);
+      document.getElementById("btn-open-auth")?.addEventListener("click", openAuthModal);
+      document.getElementById("btn-login")?.addEventListener("click", openAuthModal);
+      document.getElementById("btn-go-splash")?.addEventListener("click", goSplash);
+      document.getElementById("btn-close-auth")?.addEventListener("click", closeAuthModal);
+      document.getElementById("cancel-edit-btn")?.addEventListener("click", resetForm);
+      document.getElementById("search-input")?.addEventListener("input", renderTable);
+      document.getElementById("rank-filter")?.addEventListener("change", renderTable);
+
+      document.getElementById("btn-submit-auth")?.addEventListener("click", async () => {
+        const username = (document.getElementById("auth-username")?.value || "").trim();
+        const pass = document.getElementById("auth-pass")?.value || "";
+        if (!username || !pass) return showToast("ناو و پاسۆرد بنووسە");
+        if (!window._fbLogin) return showToast("Firebase بار نەبووە؛ هێڵی ئینتەرنێت یان کاش بپشکنە");
+        await window._fbLogin(username, pass);
+      });
+
+      document.getElementById("auth-pass")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("btn-submit-auth")?.click();
+      });
+
+      document.getElementById("btn-logout")?.addEventListener("click", async () => {
+        if (window._fbLogout) await window._fbLogout();
+      });
+
+      document.getElementById("member-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (window._fbSave) await window._fbSave();
+      });
+
+      document.getElementById("roster-body")?.addEventListener("click", async (e) => {
+        const editId = e.target.closest("[data-edit]")?.dataset.edit;
+        const delId = e.target.closest("[data-del]")?.dataset.del;
+        if (editId) {
+          const m = (window._members || []).find(x => x.id === editId);
+          if (!m) return;
+          document.getElementById("edit-id").value = m.id;
+          document.getElementById("name-input").value = m.name || "";
+          document.getElementById("rank-input").value = m.rank || "";
+          document.getElementById("phone-input").value = m.phone || "";
+          document.getElementById("upn-input").value = m.upn || "";
+          document.getElementById("idnumber-input").value = m.idNumber || "";
+          document.getElementById("form-title").textContent = "دەستکاری: " + (m.name || "");
+          document.getElementById("submit-btn").textContent = "نوێکردنەوە";
+          document.getElementById("cancel-edit-btn")?.classList.remove("hidden");
+        } else if (delId) {
+          if (!window._isAdmin || !confirm("دڵنیایت لە سڕینەوە؟")) return;
+          if (window._fbDelete) await window._fbDelete(delId);
+        }
+      });
+
+      updateUI();
+    });
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBW9DDRXsovYyDHs2reL90P_NzRKikQcJs",
+      authDomain: "leway11fawje3.firebaseapp.com",
+      projectId: "leway11fawje3",
+      storageBucket: "leway11fawje3.firebasestorage.app",
+      messagingSenderId: "1027080904309",
+      appId: "1:1027080904309:web:d9bdd1d3a1d84bbeb3223c",
+      measurementId: "G-CX3FZ2BGNT"
+    };
+
+    const ADMIN_EMAIL = "rzgarabdulah82@gmail.com";
+    const USER_MAP = { "rzgar": ADMIN_EMAIL };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const rosterCol = collection(db, "roster");
+
+    function resolveLoginEmail(username) {
+      const normalized = String(username || "").trim().toLowerCase();
+      if (USER_MAP[normalized]) return USER_MAP[normalized];
+      if (normalized.includes("@")) return normalized;
+      return `${normalized}@leway11.local`;
+    }
+
+    window._fbLogin = async (username, pass) => {
+      try {
+        const loginEmail = resolveLoginEmail(username);
+        await signInWithEmailAndPassword(auth, loginEmail, pass);
+        closeAuthModal();
+        enterSystem();
+        showToast("چوویتە ژوورەوە وەک ئەدمین");
+      } catch (err) {
+        showToast("هەڵەی چوونەژوورەوە: " + (err?.code || "پشکنین بکە"));
+      }
+    };
+
+    window._fbLogout = async () => {
+      await signOut(auth);
+      resetForm();
+      showToast("دەرچوویت");
+    };
+
+    window._fbSave = async () => {
+      if (!window._isAdmin) return showToast("تەنها ئەدمین دەتوانێت بنووسێت");
+      const id = document.getElementById("edit-id").value;
+      const payload = {
+        name: document.getElementById("name-input").value.trim(),
+        rank: document.getElementById("rank-input").value,
+        phone: document.getElementById("phone-input").value.trim(),
+        upn: document.getElementById("upn-input").value.trim(),
+        idNumber: document.getElementById("idnumber-input").value.trim(),
+        updatedAt: Date.now()
+      };
+      try {
+        if (id) await updateDoc(doc(db, "roster", id), payload);
+        else await addDoc(rosterCol, payload);
+        resetForm();
+        showToast("پاشەکەوت کرا");
+      } catch {
+        showToast("ڕێگەپێدان نییە (Firestore Rules بپشکنە)");
+      }
+    };
+
+    window._fbDelete = async (id) => {
+      try {
+        await deleteDoc(doc(db, "roster", id));
+        showToast("سڕایەوە");
+      } catch {
+        showToast("سڕینەوە ڕەتکرایەوە");
+      }
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      window._isAdmin = !!user;
+      updateUI();
+    });
+
+    onSnapshot(query(rosterCol, orderBy("updatedAt", "desc")), (snap) => {
+      window._members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderTable();
+    }, () => {
+      renderTable();
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+          regs.forEach(r => r.update());
+        }).catch(() => {});
+        navigator.serviceWorker.register("./sw.js?v=6").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
