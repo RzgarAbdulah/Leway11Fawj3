@@ -244,7 +244,7 @@
         return (!q || baseMatch || secretMatch) && (!rf || m.rank === rf);
       });
       const ci = document.getElementById("count-info");
-      if (ci) ci.textContent = `ژمارەی کەسەکان: ${filtered.length} / ${members.length}`;
+      if (ci) ci.textContent = `ژمارەی کەسەکان: ${filtered.length} /${members.length}`;
       const body = document.getElementById("roster-body");
       if (!body) return;
       if (!filtered.length) {
@@ -261,37 +261,4 @@
             <td>${esc(m.rank)}</td>
             <td dir="ltr" style="text-align:right;">${esc(m.phone)}</td>
             <td dir="ltr" style="text-align:right;">${upnDisplay}</td>
-            <td dir="ltr" style="text-align:right;">${idDisplay}</td>
-            <td>
-              ${isAdmin ? `<button type="button" class="btn-ghost btn-sm" onclick="editMember('${esc(m.id)}')">دەستکاری</button><button type="button" class="btn-danger btn-sm" onclick="deleteMember('${esc(m.id)}')">سڕینەوە</button>` : ""}
-            </td>
-          </tr>
-        `;
-      }).join("");
-    };
-
-    window.loginAdmin = async function() {
-      if (!window._fbLogin) return window.showToast("Firebase هێشتا بار نەبووە، کەمێک بوەستە");
-      const username = (document.getElementById("auth-username")?.value || "").trim();
-      const pass = document.getElementById("auth-pass")?.value || "";
-      if (!username || !pass) return window.showToast("ناو و پاسۆرد بنووسە");
-      await window._fbLogin(username, pass);
-    };
-    window.logoutAdmin = async function() {
-      if (window._fbLogout) await window._fbLogout();
-    };
-    window.saveMember = async function(e) {
-      e.preventDefault();
-      if (window._fbSave) await window._fbSave();
-    };
-    window.editMember = function(id) {
-      const m = (window._members || []).find(x => x.id === id);
-      if (!m) return;
-      document.getElementById("edit-id").value = m.id;
-      document.getElementById("name-input").value = m.name || "";
-      document.getElementById("rank-input").value = m.rank || "";
-      document.getElementById("phone-input").value = m.phone || "";
-      document.getElementById("upn-input").value = m.upn || "";
-      document.getElementById("idnumber-input").value = m.idNumber || "";
-      document.getElementById("form-title").textContent = "دەستکاری: " + (m.name || "");
-      document.getElementById("submit-btn").text
+            <td dir="ltr" style="text-align:right;">${id
