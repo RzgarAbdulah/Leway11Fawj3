@@ -1,4 +1,4 @@
-const CACHE_NAME = "leway11-fawje3-v8";
+const CACHE_NAME = "leway11-fawje3-v7";
 const ASSETS = [
   "./",
   "./index.html",
