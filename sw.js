@@ -1,4 +1,4 @@
-const CACHE_NAME = "leway11-fawje3-v5";
+const CACHE_NAME = "leway11-fawje3-v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -26,7 +26,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // بۆ index.html هەوڵی نێتۆرک دەدات بۆ ئەوەی گۆڕانکارییەکانی GitHub/PWA خێرا بگەن
   if (url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
     event.respondWith(
       fetch(event.request)
