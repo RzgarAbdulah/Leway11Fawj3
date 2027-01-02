@@ -340,6 +340,29 @@
 
       updateUI();
     });
+
+    window.addEventListener("load", () => {
+      if (!("serviceWorker" in navigator)) return;
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
+      navigator.serviceWorker.register("./sw.js?v=7").then(reg => {
+        reg.update().catch(() => {});
+        reg.addEventListener("updatefound", () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener("statechange", () => {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+              showToast("ڤێرژنی نوێ ئامادەیە؛ نوێ دەکرێتەوە...");
+            }
+          });
+        });
+      }).catch(() => {});
+    });
   </script>
 
   <script type="module">
@@ -431,15 +454,6 @@
     }, () => {
       renderTable();
     });
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.getRegistrations().then(regs => {
-          regs.forEach(r => r.update());
-        }).catch(() => {});
-        navigator.serviceWorker.register("./sw.js?v=6").catch(() => {});
-      });
-    }
   </script>
 </body>
 </html>
