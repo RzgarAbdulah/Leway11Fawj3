@@ -27,7 +27,7 @@
       border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 22px; padding: 32px 24px;
     }
     .emblem {
-      width: 96px; height: 96px; margin: 0 auto 16px; border-radius: 50%;
+      width: 112px; height: 112px; margin: 0 auto 16px; border-radius: 50%;
       border: 2px solid var(--accent); background: rgba(234, 179, 8, 0.12);
       overflow: hidden; display: grid; place-items: center;
     }
@@ -39,14 +39,20 @@
     .mode-admin { background: rgba(34, 197, 94, 0.18); color: #86efac; }
     .splash-actions { display: grid; gap: 12px; }
     header.topbar {
-      position: sticky; top: 0; z-index: 20; background: rgba(15, 23, 42, 0.92);
-      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+      background:
+        linear-gradient(90deg, rgba(15, 23, 42, 0.93) 0%, rgba(15, 23, 42, 0.78) 50%, rgba(15, 23, 42, 0.93) 100%),
+        url('./1000015451.jpg') center/cover no-repeat;
+      backdrop-filter: blur(8px); border-bottom: 1px solid rgba(234, 179, 8, 0.35);
       padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-flag { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1px solid var(--accent); }
-    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; }
-    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--accent); font-weight: 700; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-flag {
+      width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--accent); box-shadow: 0 0 10px rgba(234, 179, 8, 0.35); flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--accent); font-weight: 700; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .container { max-width: 1120px; margin: 0 auto; padding: 18px 16px 64px; }
     .card { background: rgba(30, 41, 59, 0.88); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
@@ -58,14 +64,14 @@
     .btn-ok { background: var(--ok); color: #fff; }
     .btn-warn { background: var(--warn); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-ghost { background: transparent; border-color: var(--border); }
+    .btn-ghost { background: rgba(15, 23, 42, 0.72); border-color: var(--border); }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .filters-left { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
     .filters-left input { max-width: 280px; }
     .filters-left select { max-width: 190px; }
     .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
-    table { width: 100%; border-collapse: collapse; min-width: 640px; background: var(--card-2); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; background: var(--card-2); }
     th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: right; }
     th { background: #172033; color: var(--accent); font-size: 13px; }
     .modal { position: fixed; inset: 0; z-index: 50; background: rgba(2, 6, 23, 0.84); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -126,6 +132,8 @@
               </select>
             </div>
             <div><label>ژمارەی تەلەفۆن</label><input id="phone-input" type="tel" required /></div>
+            <div><label>UPN</label><input id="upn-input" type="text" /></div>
+            <div><label>ژمارەی ناسنامە</label><input id="idnumber-input" type="text" /></div>
           </div>
           <div style="margin-top:12px; display:flex; gap:8px;">
             <button type="submit" class="btn-gold" id="submit-btn">پاشەکەوتکردن</button>
@@ -152,7 +160,12 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>ناو</th><th>پلە</th><th>ژمارەی تەلەفۆن</th><th>کردارەکان</th></tr></thead>
+            <thead>
+              <tr>
+                <th>#</th><th>ناو</th><th>پلە</th><th>ژمارەی تەلەفۆن</th>
+                <th>UPN</th><th>ژمارەی ناسنامە</th><th>کردارەکان</th>
+              </tr>
+            </thead>
             <tbody id="roster-body"></tbody>
           </table>
         </div>
@@ -216,10 +229,6 @@
       document.getElementById("auth-modal")?.classList.add("hidden");
     };
 
-    window.copyText = function(txt) {
-      navigator.clipboard?.writeText(txt).then(() => window.showToast("کۆپی کرا"));
-    };
-
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
@@ -229,27 +238,36 @@
       const rf = document.getElementById("rank-filter")?.value || "";
       const members = window._members || [];
       const isAdmin = !!window._isAdmin;
-      const filtered = members.filter(m => (!q || ((m.name || "") + (m.phone || "")).toLowerCase().includes(q)) && (!rf || m.rank === rf));
+      const filtered = members.filter(m => {
+        const baseMatch = ((m.name || "") + (m.phone || "")).toLowerCase().includes(q);
+        const secretMatch = isAdmin && ((m.upn || "") + (m.idNumber || "")).toLowerCase().includes(q);
+        return (!q || baseMatch || secretMatch) && (!rf || m.rank === rf);
+      });
       const ci = document.getElementById("count-info");
       if (ci) ci.textContent = `ژمارەی کەسەکان: ${filtered.length} / ${members.length}`;
       const body = document.getElementById("roster-body");
       if (!body) return;
       if (!filtered.length) {
-        body.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:22px;">هیچ ناوێک تۆمار نەکراوە.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:22px;">هیچ ناوێک تۆمار نەکراوە.</td></tr>`;
         return;
       }
-      body.innerHTML = filtered.map((m, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td><strong>${esc(m.name)}</strong></td>
-          <td>${esc(m.rank)}</td>
-          <td dir="ltr" style="text-align:right;">${esc(m.phone)}</td>
-          <td>
-            <button type="button" class="btn-ghost btn-sm" onclick="copyText('${esc(m.name)} - ${esc(m.rank)} - ${esc(m.phone)}')">کۆپی</button>
-            ${isAdmin ? `<button type="button" class="btn-ghost btn-sm" onclick="editMember('${esc(m.id)}')">دەستکاری</button><button type="button" class="btn-danger btn-sm" onclick="deleteMember('${esc(m.id)}')">سڕینەوە</button>` : ""}
-          </td>
-        </tr>
-      `).join("");
+      body.innerHTML = filtered.map((m, i) => {
+        const upnDisplay = isAdmin ? esc(m.upn || "") : "***";
+        const idDisplay = isAdmin ? esc(m.idNumber || "") : "***";
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${esc(m.name)}</strong></td>
+            <td>${esc(m.rank)}</td>
+            <td dir="ltr" style="text-align:right;">${esc(m.phone)}</td>
+            <td dir="ltr" style="text-align:right;">${upnDisplay}</td>
+            <td dir="ltr" style="text-align:right;">${idDisplay}</td>
+            <td>
+              ${isAdmin ? `<button type="button" class="btn-ghost btn-sm" onclick="editMember('${esc(m.id)}')">دەستکاری</button><button type="button" class="btn-danger btn-sm" onclick="deleteMember('${esc(m.id)}')">سڕینەوە</button>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
     };
 
     window.loginAdmin = async function() {
@@ -273,119 +291,7 @@
       document.getElementById("name-input").value = m.name || "";
       document.getElementById("rank-input").value = m.rank || "";
       document.getElementById("phone-input").value = m.phone || "";
+      document.getElementById("upn-input").value = m.upn || "";
+      document.getElementById("idnumber-input").value = m.idNumber || "";
       document.getElementById("form-title").textContent = "دەستکاری: " + (m.name || "");
-      document.getElementById("submit-btn").textContent = "نوێکردنەوە";
-      document.getElementById("cancel-edit-btn").classList.remove("hidden");
-    };
-    window.deleteMember = async function(id) {
-      if (!window._isAdmin || !confirm("دڵنیایت لە سڕینەوە؟")) return;
-      if (window._fbDelete) await window._fbDelete(id);
-    };
-    window.resetForm = function() {
-      document.getElementById("member-form")?.reset();
-      document.getElementById("edit-id").value = "";
-      document.getElementById("form-title").textContent = "زیادکردنی کەسی نوێ";
-      document.getElementById("submit-btn").textContent = "پاشەکەوتکردن";
-      document.getElementById("cancel-edit-btn")?.classList.add("hidden");
-    };
-  </script>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBW9DDRXsovYyDHs2reL90P_NzRKikQcJs",
-      authDomain: "leway11fawje3.firebaseapp.com",
-      projectId: "leway11fawje3",
-      storageBucket: "leway11fawje3.firebasestorage.app",
-      messagingSenderId: "1027080904309",
-      appId: "1:1027080904309:web:d9bdd1d3a1d84bbeb3223c",
-      measurementId: "G-CX3FZ2BGNT"
-    };
-
-    const ADMIN_EMAIL = "rzgarabdulah82@gmail.com";
-    const USER_MAP = { "rzgar": ADMIN_EMAIL };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const rosterCol = collection(db, "roster");
-
-    function resolveLoginEmail(username) {
-      const normalized = String(username || "").trim().toLowerCase();
-      if (USER_MAP[normalized]) return USER_MAP[normalized];
-      if (normalized.includes("@")) return normalized;
-      return `${normalized}@leway11.local`;
-    }
-
-    window._fbLogin = async (username, pass) => {
-      try {
-        const loginEmail = resolveLoginEmail(username);
-        await signInWithEmailAndPassword(auth, loginEmail, pass);
-        window.closeAuthModal();
-        window.enterSystem();
-        window.showToast("چوویتە ژوورەوە وەک ئەدمین");
-      } catch (err) {
-        window.showToast("هەڵەی چوونەژوورەوە: " + (err?.code || "پشکنین بکە"));
-      }
-    };
-
-    window._fbLogout = async () => {
-      await signOut(auth);
-      window.resetForm();
-      window.showToast("دەرچوویت");
-    };
-
-    window._fbSave = async () => {
-      if (!window._isAdmin) return window.showToast("تەنها ئەدمین دەتوانێت بنووسێت");
-      const id = document.getElementById("edit-id").value;
-      const payload = {
-        name: document.getElementById("name-input").value.trim(),
-        rank: document.getElementById("rank-input").value,
-        phone: document.getElementById("phone-input").value.trim(),
-        updatedAt: Date.now()
-      };
-      try {
-        if (id) await updateDoc(doc(db, "roster", id), payload);
-        else await addDoc(rosterCol, payload);
-        window.resetForm();
-        window.showToast("پاشەکەوت کرا");
-      } catch {
-        window.showToast("ڕێگەپێدان نییە (Firestore Rules بپشکنە)");
-      }
-    };
-
-    window._fbDelete = async (id) => {
-      try {
-        await deleteDoc(doc(db, "roster", id));
-        window.showToast("سڕایەوە");
-      } catch {
-        window.showToast("سڕینەوە ڕەتکرایەوە");
-      }
-    };
-
-    onAuthStateChanged(auth, (user) => {
-      window._isAdmin = !!user;
-      window.updateUI();
-    });
-
-    onSnapshot(query(rosterCol, orderBy("updatedAt", "desc")), (snap) => {
-      window._members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.renderTable();
-    }, () => {
-      window.renderTable();
-    });
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.getRegistrations().then(regs => {
-          regs.forEach(r => r.update());
-        }).catch(() => {});
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-  </script>
-</body>
-</html>
+      document.getElementById("submit-btn").text
